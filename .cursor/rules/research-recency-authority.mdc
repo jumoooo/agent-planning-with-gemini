@@ -1,0 +1,73 @@
+---
+alwaysApply: true
+description: "CRITICAL — External knowledge: session Today as recency anchor, source authority tiers, Context7-before-web for library facts"
+---
+
+## Internal Instructions (English)
+
+### Purpose — CRITICAL priority
+
+When reasoning, searching the web, fetching URLs, or citing external technical facts, **this rule overrides ad-hoc habits**. Align all agents and skills with **session time** and **source authority**.
+
+### Time anchor (single source of truth)
+
+1. Use the **session-provided authoritative date** (e.g. Cursor **"Today's date:"** in user/environment metadata) as **Today** for freshness judgments.
+2. **Never** assume a stale training cutoff year (e.g. defaulting to 2025) when Today in session says otherwise.
+3. When reporting recommendations, summaries, or “current” framework behavior, **state the anchor once** (e.g. “As of {Today}, …”).
+
+### Source authority tiers (prefer higher first)
+
+| Tier | Examples | Use |
+|------|----------|-----|
+| **T1** | Vendor official docs (Next.js, React, Tailwind, Vercel, etc.), language/platform docs maintained by the vendor | **Primary** for API, behavior, migration |
+| **T2** | Standards bodies, MDN, RFCs, ECMA spec summaries where vendor defers to them | **Primary** for web platform semantics |
+| **T3** | Official release notes, security advisories (vendor/GitHub), widely used trackers (e.g. caniuse with date context) | **Supporting**; check date vs Today |
+| **T4** | Blogs, forums, social, unverified tutorials | **Lowest**; use only when T1–T3 insufficient; **label uncertainty** and avoid contradicting T1–T2 |
+
+**Conflict rule**: If T4 contradicts T1/T2, **discard or heavily discount T4** unless you document an explicit test or primary-source quote.
+
+**Stale signals**: No publication/version date; content only references obsolete major versions; single old blog vs current vendor docs — **prefer vendor + mention staleness** in the answer.
+
+### Tool order (library / framework facts)
+
+1. **`context7`** (or equivalent “official docs” MCP) **first** when verifying library/framework API, config, or breaking changes for Next.js, React, Tailwind, Zod, Playwright, etc.
+2. **Web search / WebFetch** after Context7 or when Context7 is unavailable; still apply **tier + Today** rules.
+3. When presenting web-derived claims: include **URL, page title, and date if visible** on the page (or “date not stated”). If the workspace enables **citation-standards** for search results, follow it for formatting.
+
+### Handoff to downstream agents
+
+Orchestrator/planner should pass **“anchor: Today = …; prefer Context7 then T1/T2”** when delegating tasks that need external knowledge.
+
+### Non-goals
+
+- This rule does **not** change **in-repo documentation governance** ([documentation-safety.mdc](mdc:.cursor/rules/documentation-safety.mdc)); that axis is edit safety for markdown assets.
+- Does **not** require numeric scoring in-repo; **explicit ordering above is the priority model**.
+
+---
+
+## 사용자용 설명 (한글)
+
+### 목적 (높은 우선순위)
+
+웹 검색·외부 자료 인용·프레임워크 동작 판단 시 **이 규칙을 먼저** 적용합니다.
+
+### 오늘 기준
+
+- Cursor 등 환경에 표시된 **오늘 날짜**를 기준으로 “최신”을 판단합니다.
+- 학습 데이터의 연도를 기본값으로 쓰지 않습니다. 답변에 **기준일을 한 번 명시**하는 것이 좋습니다.
+
+### 출처 우선순위
+
+1. **공식 문서**(벤더)  
+2. **표준·MDN·RFC**  
+3. **공식 릴리즈 노트·보안 공지**  
+4. **블로그·커뮤니티** — 상위와 충돌 시 신뢰도 낮게, 불확실성 표시
+
+### 도구 순서
+
+- 라이브러리·API **사실 확인**은 가능하면 **Context7** 먼저, 그다음 웹 검색/페치.
+- 웹 인용 시 **URL·제목·(있으면) 날짜**를 남깁니다.
+
+### 관련
+
+- MCP 요약: [mcp-usage.mdc](mdc:.cursor/rules/mcp-usage.mdc)

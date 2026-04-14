@@ -97,12 +97,9 @@ Cursor에서 계획 품질을 높이고 실행 전환을 안전하게 만들기 
 
 | 단계 | 설명 |
 | --- | --- |
-| **1) plan 모드에서 초안 작성** | 목표/비목표/제약/완료조건을 먼저 정리 |
-| **1) plan 모드에서 초안 작성** | 템플릿 사용: `.cursor/docs/plans/gemini-assist-plan-workflow/_TEMPLATE_gemini_assist_plan.md` |
-| **2) `/gemini-assist-plan` 실행** | 외부 관점 검토 + Reconciliation 정리 |
-| **2) `/gemini-assist-plan` 실행** | 이 단계의 목적은 **구현이 아니라 계획 품질 강화** |
-| **3) `/cm_run` 실행** | 입력 예시: `/cm_run` + `계획 파일: .cursor/docs/plans/2026-04-14_my-topic.md` |
-| **3) `/cm_run` 실행** | 오케스트레이터가 Intent/복잡도/라우팅을 판단해 실행 체인으로 전환 |
+| **1) plan 모드에서 초안 작성** | 목표/비목표/제약/완료조건을 먼저 정리하고, 템플릿 `.cursor/docs/plans/gemini-assist-plan-workflow/_TEMPLATE_gemini_assist_plan.md`를 사용 |
+| **2) `/gemini-assist-plan` 실행** | 외부 관점 검토 + Reconciliation 정리, 이 단계의 목적은 **구현이 아니라 계획 품질 강화** |
+| **3) `/cm_run` 실행** | 입력 예시: `/cm_run` + `계획 파일: .cursor/docs/plans/2026-04-14_my-topic.md`, 오케스트레이터가 Intent/복잡도/라우팅을 판단해 실행 체인으로 전환 |
 
 ---
 

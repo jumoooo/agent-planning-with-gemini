@@ -1,0 +1,24 @@
+---
+description: Portable pack — planner 선행 vs 직행 라우팅, 핸드오프 범위 고정
+globs: ["**/*.md"]
+alwaysApply: false
+---
+
+# Agent handoff (portable)
+
+이 규칙은 **특정 단일 저장소 전제 없이** 오케스트레이터가 실행 순서를 정할 때 씁니다.
+
+## 언제 `planner`를 먼저 쓰는가
+
+- 계획 파일·Phase C에 **파일 단위 범위·단계**가 불명확할 때
+- `COMPLEX` / `PLAN` / 고복잡도 `FEATURE_DEV`에서 **여러 하위 의도**가 겹칠 때
+- 호스트 레포에 이미 **작업 분해 문서**가 있고 그것과 맞출 때
+
+## 언제 직행하는가
+
+- 변경 파일·완료 조건이 이미 계획 문서 또는 채팅에 **한 줄로 고정**되어 있을 때
+- 단일 Intent·낮은 복잡도로 **한 에이전트**가 담당 가능할 때
+
+## 불변
+
+- `.cursor/AGENTS.md` 및 `.cursor/agents/orchestrator.md`의 **불변·삭제 금지** 정책과 충돌하면 **한 문장으로 범위 확인** 후 진행합니다.

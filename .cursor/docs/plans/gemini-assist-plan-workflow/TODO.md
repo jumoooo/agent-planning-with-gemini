@@ -1,5 +1,7 @@
 # Gemini Assist Plan 워크플로 — 새 채팅 작업 TODO
 
+> **참고 (2026-04):** 이 파일은 초기 구현 시 체크리스트로 쓰인 **이력 문서**입니다. 계획 파일 **권장 경로**는 `.cursor/docs/plans/execution-plans/drafts/` 입니다. 아래 본문 중 옛 경로(`.cursor/docs/plans/YYYY-MM-DD_...`만) 언급은 [PLAYBOOK.md](PLAYBOOK.md)·[커맨드](mdc:.cursor/commands/gemini-assist-plan.md)를 정본으로 해석합니다.
+
 ## Internal Instructions (English)
 
 **Goal:** Implement the agreed **C+D** workflow: split phases (Plan vs Agent/CLI for Gemini), a single slash command, and a plan template with mandatory **Reconciliation** (accept/reject with reasons). This folder is the **handoff artifact** for a **new chat session**—complete tasks in order; do not skip the “verify against repo” steps.
@@ -14,7 +16,7 @@
 
 - Plan mode has **no reliable terminal** for the agent → Phase 2 must state: run Gemini CLI in **Agent mode** or **user terminal**, then paste/append output.
 - Do not add CI/sync scripts unless explicitly requested later.
-- Match existing Cursor conventions: `.cursor/commands/*.md`, plans under `.cursor/docs/plans/`.
+- Match Cursor conventions: `.cursor/commands/*.md`, plan drafts under `.cursor/docs/plans/execution-plans/drafts/`.
 
 ---
 
@@ -69,7 +71,7 @@
   - [x] **Reconciliation (조정)** — 표: `항목 | 외부 의견 요지 | 결정(채택/불채택/부분) | 이유`
   - [x] **수정된 최종 계획 요약** — Reconciliation 반영 후 5~10줄
 - [x] **네이밍 규칙 (문서 하단에 안내 문단):**  
-  실제 계획 파일 예: `.cursor/docs/plans/YYYY-MM-DD_주제_짧게.md` (기존 `PHASE_3.1_...`, `AGENT_UPGRADE_PLAN.md` 와 충돌 없이 공존)
+  실제 계획 파일 예: `.cursor/docs/plans/execution-plans/drafts/YYYY-MM-DD_주제_짧게.md`
 
 ---
 

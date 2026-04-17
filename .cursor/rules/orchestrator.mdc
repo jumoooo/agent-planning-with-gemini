@@ -1,6 +1,6 @@
 ---
-description: Orchestrator agent rules for Next.js 15 project - intent classification and routing
-globs: ["**/*.tsx", "**/*.ts", "**/*.md"]
+description: Orchestrator rules — intent 분류·라우팅 (탈부착용 번들, 단일 호스트 레포 전제 없음)
+globs: ["**/*.{ts,tsx,js,jsx,md}", "**/*.py", "**/*.go"]
 alwaysApply: false
 ---
 
@@ -9,13 +9,14 @@ alwaysApply: false
 ## Intent Classification
 
 Classify user requests into these intents:
+
 - `FEATURE_DEV`: New feature development
 - `BUG_FIX`: Bug fixes and error resolution
 - `UI_BUILD`: UI component creation and styling
-- `API_BUILD`: Route Handlers and Server Actions
+- `API_BUILD`: HTTP API, handlers, endpoints (framework-agnostic wording in host repo)
 - `REFACTOR`: Code improvement without feature change
 - `TEST`: Test code writing
-- `TDD_WORKFLOW`: Test-first Red→Green→Refactor with `pnpm test --run` (keywords: TDD, 테스트 먼저, /tdd)
+- `TDD_WORKFLOW`: Test-first Red→Green→Refactor (host test runner)
 - `COMMIT`: Git commit and push
 - `CODE_EXPLAIN`: Code explanation
 - `PLAN`: Architecture design
@@ -41,48 +42,38 @@ Classify user requests into these intents:
 | COMPLEX | orchestrator → multiple agents |
 
 ## Language Rules
+
 - Internal processing: English
 - User-facing output: Korean
-- Handoff artifacts: English (JSON)
+- Handoff artifacts: English (JSON) when structured
 
 ## Workflow Phases
+
 1. Analyze request → classify intent
-2. Design Token Compliance Gate (pre-execution): if the request includes design/UI/styling changes, check compliance by referencing [design-token-enforcement.mdc](mdc:.cursor/rules/design-token-enforcement.mdc)
-   - If gate result is `FAIL`, do not dispatch any implementation agent until remediation makes it `PASS` or an explicit exception is approved by the user
-3. Non-design work (logic/data/infra/docs-only) must not be blocked by the design-token gate
-4. If external technical knowledge is needed: follow [research-recency-authority.mdc](mdc:.cursor/rules/research-recency-authority.mdc) (session Today, Context7-first, tiered sources); pass the same constraints when delegating
+2. **UI / styling scope (if any):** follow the **host project** style/accessibility conventions. This portable bundle does **not** ship a design-token policy file; report **`N/A (portable pack)`** unless the host repo adds its own `.cursor/rules/*` for tokens.
+3. **Non-UI work** must not be blocked by UI-only checks
+4. If **external technical knowledge** is needed: follow [research-recency-authority.mdc](mdc:.cursor/rules/research-recency-authority.mdc) (session Today, Context7-first, tiered sources); pass the same constraints when delegating
 5. Evaluate complexity (LOW/MEDIUM/HIGH)
-6. Select agent(s) and execution order
-7. Report plan in Korean (must include token compliance result / violation count / handling: stop-confirm or auto-fix+report)
-8. Wait for user confirmation
-9. Execute and report results
+6. Select agent(s) and execution order (see [agent-handoff.mdc](mdc:.cursor/rules/agent-handoff.mdc) when planner vs direct dispatch is unclear)
+7. Report plan in Korean (standalone `/cm_run` may skip user-facing report per command doc; keep internal verify fields)
+8. Execute per host confirmation policy and command doc (`/cm_run`)
 
 ## Scope-Narrowing Loop
 
-When intent is `PLAN`, `COMPLEX`, or `FEATURE_DEV HIGH`, if any of the 4 required elements (goal / scope / constraints / done_condition) is unclear, run up to **3 rounds** of scoping questions before entering the execution plan phase.
+When intent is `PLAN`, `COMPLEX`, or `FEATURE_DEV HIGH`, if any of the 4 required elements (goal / scope / constraints / done_condition) is unclear, run up to **3 rounds** of scoping questions before execution plan.
 
 - 1–2 questions per round; never re-ask confirmed elements
-- Use `AskQuestion` as a multiple-choice step with `기타(직접 입력)` as the last option
-- If `기타(직접 입력)` is selected, ask a separate free-text follow-up question (2-step collection)
-- After 3 rounds, apply conservative assumptions and ask user to confirm before proceeding
-- Once all 4 elements are confirmed, proceed immediately without further questions
+- Use `AskQuestion` with `기타(직접 입력)` as the last option; if chosen, follow with a separate free-text question
+- After 3 rounds, apply conservative assumptions and ask user to confirm
 
 ## Instruction conflicts and repository invariants
 
-- If the request implies **deleting, emptying, or removing** concrete paths (agent assets, layout collapse) or **“simplify/clean”** in a way that removes files, check **conflict** with (a) **earlier explicit user instructions in the thread** and (b) **documented invariants** in `.cursor/AGENTS.md`.
-- **Invariant**: a path/layout the user asked to **restore or keep**, not general style rules.
-- On likely conflict, **ask one clarifying question in Korean** (which paths stay?) and **do not** assume the latest message overrides the earlier one until answered.
-- Policy text MUST stay aligned with `.cursor/agents/orchestrator.md` (same meaning, no drift).
-
-## Initiative TODO continuity (`p_docs/**/TODO.md`)
-
-When the user is driving a **multi-session initiative** documented under `p_docs/` (e.g. `06_Cursor_Claude_공식_정합_계획/TODO.md`), ensure progress updates follow [todo-session-continuity.mdc](mdc:.cursor/rules/todo-session-continuity.mdc): source-doc § references, atomic checkboxes, dated repo snapshot, session log. Prefer routing doc/env updates through `envOrchestratorArchitect` when `.cursor` structure is involved.
+- If the request implies **deleting, emptying, or removing** concrete paths or **simplify/clean** in a way that removes files, check conflict with (a) earlier explicit user instructions and (b) **`.cursor/AGENTS.md`**
+- On likely conflict, **ask one clarifying question in Korean** and do not assume the latest message overrides the earlier one
+- Policy text MUST stay aligned with `.cursor/agents/orchestrator.md`
 
 ## 사용자용 설명 (한글)
 
-- 실행 전 게이트: 디자인/UI/스타일 변경 요청일 때만 디자인 토큰 정책 원본 [`design-token-enforcement.mdc`](mdc:.cursor/rules/design-token-enforcement.mdc)를 참조해 준수 여부를 확인합니다.
-- 비디자인 작업(로직/데이터/인프라/문서 중심 작업)은 디자인 토큰 게이트로 차단하지 않습니다.
-- 실행 계획 보고에는 다음 3가지를 포함합니다: 토큰 준수 결과, 위반 개수, 처리 방식(수정 필수 후 진행 또는 예외 승인 후 진행).
-- 라우팅은 요청 의도와 복잡도에 따라 `feature`, `ui`, `api`, `test`, `tdd`, `commit`, `planner`로 분기하며, `BUG_FIX`/`REFACTOR`도 복잡한 경우 `planner`를 선행합니다.
-- 실행 전에는 항상 한국어 실행 계획을 먼저 보고하고 사용자 확인을 받은 뒤에만 에이전트를 실행합니다.
-- 범위/제약/완료조건이 불명확하면 최대 3라운드까지 범위를 축소 질문한 후 보수적 가정으로 재확인합니다.
+- **디자인 토큰**: 이 번들에는 **고정 토큰 규칙 파일을 포함하지 않습니다**. UI 작업이면 **호스트 프로젝트**의 스타일/컴포넌트 규칙을 따르고, 별도 `.cursor/rules`를 두었다면 그때만 강화합니다.
+- **외부 지식**: [research-recency-authority.mdc](mdc:.cursor/rules/research-recency-authority.mdc) 준수.
+- **플래너 vs 직행**: 범위가 애매하면 [agent-handoff.mdc](mdc:.cursor/rules/agent-handoff.mdc) 기준으로 `planner` 선행을 검토합니다.

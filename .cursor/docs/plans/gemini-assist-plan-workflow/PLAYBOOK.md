@@ -4,7 +4,7 @@
 
 **Purpose:** Single reference for **high-quality, efficient planning** from Cursor Plan mode through external review to **orchestrator handoff**. This doc is **operational** (human + agent behavior), not executable automation.
 
-**Phases:** A = draft in Plan mode (template-aligned). B = `/gemini-assist-plan` (optional Step 1 skip; **Agent mode: Gemini CLI runs automatically**; Plan mode: user runs CLI manually; Step 3 Reconciliation + Phase C block auto-appended). D = `/cm_run 계획 파일: ...` invokes the orchestrator agent system in order; use `planner` first when file-level scope is unclear ([agent-handoff](mdc:.cursor/rules/agent-handoff.mdc)).
+**Phases:** A = draft in Plan mode (template-aligned). B = `/gemini-assist-plan` (optional Step 1 skip; **Agent mode: Gemini CLI runs automatically**; Plan mode: user runs CLI manually; Step 3 Reconciliation + Phase C block auto-appended). D = `/cm_run 계획 파일: ...` invokes the orchestrator agent system in order; use `planner` first when file-level scope is unclear ([agent-handoff.mdc](mdc:.cursor/rules/agent-handoff.mdc)).
 
 **Principles:** Markdown plan ≠ `planner` JSON handoff—**translate** before execution (Phase C block). Structure deletes / mirror changes must respect [orchestrator invariants](mdc:.cursor/agents/orchestrator.md) and [AGENTS.md](mdc:.cursor/AGENTS.md).
 
@@ -37,17 +37,17 @@
 
 | 패턴 | 증상 예시 | 기본 대응 |
 | --- | --- | --- |
-| `long_prompt_inline` | 긴 `-p` 인자에서 실행 실패/잘림 | `stdin-pipe`로 즉시 전환 |
-| `missing_toolchain` | 셸/환경에서 보조 명령 미지원 | 최소 의존 템플릿으로 대체 |
-| `quota_retry` | rate limit/quota 에러 | 제한 재시도 후 범위 축소 |
-| `headless_timeout` | headless 응답 지연/타임아웃 | 입력 축소 또는 분할 후 1회 재시도 |
-| `wrapper_runtime_failure` | `python -c` 등 래퍼 런타임 실패 | 래퍼 제거 후 `stdin-file` 경로로 전환 |
+| `long_prompt_inline` | 긴 인라인 인자 실패/잘림 | `json-stdin`(stdin 파이프)로 전환 |
+| `missing_toolchain` | 보조 명령 미지원 | 최소 의존 템플릿으로 대체 |
+| `quota_retry` | quota / rate limit | `json-stdin-plan` 1회 후 필요 시 요약 모드 |
+| `headless_timeout` | 지연·타임아웃 | 300초 관찰 정책, 분할 재시도 ([gemini-assist-plan 커맨드](mdc:.cursor/commands/gemini-assist-plan.md)) |
+| `wrapper_runtime_failure` | 래퍼 실행 실패 | 셸 네이티브 stdin 파일 경로로 전환 |
 
 ### Soft Block Policy
 
 - 위험 패턴 감지 시 즉시 하드 중단하지 않고, 경고 + 안전 경로를 먼저 제시한다.
-- 기본 실행은 안전 경로(특히 긴 입력 `stdin-pipe`)를 우선한다.
-- 래퍼 런타임 실패가 감지되면 `stdin-pipe`보다 `stdin-file`을 우선한다.
+- 기본 실행은 [gemini-assist-plan.md](mdc:.cursor/commands/gemini-assist-plan.md)의 **json 우선·폴백 체인**을 따른다.
+- `.cursor/tmp_*` 는 실행 후 정리한다.
 - 폴백까지 실패하면 중단 대신 제한사항을 명시한 최소 출력으로 Reconciliation이 가능해야 한다.
 - Step 1에서 `기타(직접 입력)` 선택 후 자유 입력이 비어 있으면 Step 2로 진행하지 않고 재수집한다.
 
@@ -97,13 +97,12 @@ flowchart LR
 - Phase A에서 파일을 이미 채웠다면: **「Step 1 생략, 이 파일 기준 Step 2·3만」** + **계획 파일 경로**를 채팅에 명시한다.
 - 비어 있었다면 `/gemini-assist-plan`만으로 Step 1부터 진행해도 된다.
 
-**Step 2**: **Agent 모드**에서 `/gemini-assist-plan`을 쓰면 에이전트가 preflight(위험 패턴 감지) 후 실행 전략(`direct`/`stdin-pipe`/`stdin-file`)을 고르고 「외부 리뷰」에 자동으로 쓴다. 긴 입력은 기본적으로 `stdin-pipe`를 사용하고, 래퍼 런타임 실패가 감지되면 `stdin-file`을 우선한다. **Plan 모드**에서는 CLI를 실행할 수 없으므로, Agent 모드로 전환하거나 터미널에서 직접 실행 후 결과를 붙여넣는다.
+**Step 2**: **Agent 모드**에서 `/gemini-assist-plan`을 쓰면 에이전트가 preflight 후 **`json-stdin` → `json-stdin-plan` → `text-stdin-plan`** 순으로 시도하고 「외부 리뷰」에 반영한다. 상세는 [gemini-assist-plan.md](mdc:.cursor/commands/gemini-assist-plan.md), 실행 정규화는 [external-review-runner/SKILL.md](mdc:.cursor/skills/external-review-runner/SKILL.md). **Plan 모드**에서는 CLI를 직접 못 쓰므로 Agent 모드 전환 또는 터미널에서 동일 정책(`--output-format json` 우선)으로 실행한다.
 
-권장 안전 명령(Agent 모드 실패 재현 시):
+권장 재현용(제한 모드 요약):
 
 ```bash
-printf "%s" "REVIEW_PROMPT\n\n---\nPLAN_CONTENT" > ".cursor/tmp_gemini_review_prompt.txt"
-gemini --approval-mode plan -p "" --output-format text < ".cursor/tmp_gemini_review_prompt.txt"
+gemini --approval-mode plan -p "" --output-format json < ".cursor/tmp_gemini_review_prompt.txt"
 ```
 
 **Step 3**: Reconciliation에서 **부분 채택**도 **이유**가 있어야 한다. **수정된 최종 계획 요약**은 표와 모순되면 안 된다.
@@ -121,7 +120,7 @@ gemini --approval-mode plan -p "" --output-format text < ".cursor/tmp_gemini_rev
 
 **권장 블록**
 
-1. **단일 근거**: 확정 계획 파일 경로 한 줄 (`.cursor/docs/plans/...md`).
+1. **단일 근거**: 확정 계획 파일 경로 한 줄 (`.cursor/docs/plans/execution-plans/drafts/...md` 권장).
 2. **목표 / 비목표 / 가정** (각 2~4줄).
 3. **수용 기준** (체크 가능한 문장 3~7개).
 4. **위험·불변**: `.cursor` 핵심 자산 폴더 삭제, 라우팅/룰 정합 이탈 등 orchestrator invariants에 걸릴 수 있는 것.
@@ -139,14 +138,14 @@ gemini --approval-mode plan -p "" --output-format text < ".cursor/tmp_gemini_rev
 
 ```text
 /cm_run
-계획 파일: .cursor/docs/plans/YYYY-MM-DD_topic.md
+계획 파일: .cursor/docs/plans/execution-plans/drafts/YYYY-MM-DD_topic.md
 ```
 
 Phase C 블록이 계획 파일 안에 있으면 `/cm_run`이 자동으로 읽는다. 별도로 붙여넣어도 된다.
 
 **분기**
 
-- 구현 범위·파일 단위가 **불명확** → `/cm_run` 내부에서 `planner` 선행 라우팅이 안전하다 ([agent-handoff](mdc:.cursor/rules/agent-handoff.mdc)).
+- 구현 범위·파일 단위가 **불명확** → `planner` 선행이 안전하다 ([agent-handoff.mdc](mdc:.cursor/rules/agent-handoff.mdc)).
 - 파일·단계가 **명확** → `feature`/`tdd` 등 단순 경로로 보낸다.
 
 ---

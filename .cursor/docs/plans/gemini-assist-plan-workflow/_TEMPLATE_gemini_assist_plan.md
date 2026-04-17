@@ -6,7 +6,7 @@ status: draft
 
 ## Internal Instructions (English)
 
-Copy this file to `.cursor/docs/plans/YYYY-MM-DD_short-topic.md` (or keep legacy styles like `PHASE_x_y_NAME.md` if the team prefers). Fill every section before calling the workflow “done.” **External review** is pasted after running the prompt in `gemini-assist-plan` command Step 2. **Reconciliation** is mandatory: record accept/partial/reject with reasons.
+Copy this file to `.cursor/docs/plans/execution-plans/drafts/YYYY-MM-DD_short-topic.md` (권장). 팀이 다른 관례를 쓰면 그에 맞춰도 됩니다. Fill every section before calling the workflow “done.” **External review** is pasted after running the prompt in `gemini-assist-plan` command Step 2. **Reconciliation** is mandatory: record accept/partial/reject with reasons.
 
 ---
 
@@ -91,7 +91,7 @@ _이 블록을 채운 뒤 새 채팅에서 `/cm_run 계획 파일: (경로)` 를
 
 ## 파일 네이밍 (안내)
 
-- 권장: `.cursor/docs/plans/YYYY-MM-DD_주제_짧게.md`
+- 권장: `.cursor/docs/plans/execution-plans/drafts/YYYY-MM-DD_주제_짧게.md`
 - 기존 문서와 공존: `AGENT_UPGRADE_PLAN.md`, `PHASE_3.1_BATCH_SELECTION_DELETE_PLAN.md` 등 이름 규칙이 있으면 그 스타일을 따라도 됨.
 
 ---
